@@ -1,0 +1,213 @@
+{
+  "_comment": "Labeled 835 corpus. Each entry: a real-shaped 835 file plus its expected parse result and the downcodes detection MUST (and must not) produce. test_corpus.py walks this. `file` is relative to tests/fixtures/. Adding a case = drop a .txt + one entry here, no code change. See README.md for the variation taxonomy and how labels map to rules.py.",
+  "cases": [
+    {
+      "file": "sample_835_downcode.txt",
+      "category": "downcode",
+      "axis": "detection-truth",
+      "description": "Humana, established E/M 99214->99213 with CARC 45, plus a second clean 99213 claim.",
+      "parse": { "ok": true, "payer": "HUMANA", "payee": "TAMPA BAY PRIMARY CARE", "claims": 2 },
+      "expected_downcodes": [
+        { "billed": "99214", "paid": "99213", "min_confidence_bp": 9500 }
+      ]
+    },
+    {
+      "file": "sample_835_clean.txt",
+      "category": "clean",
+      "axis": "detection-truth",
+      "description": "Aetna, single 99214 paid exactly as billed. Must not flag.",
+      "parse": { "ok": true, "payer": "AETNA", "payee": "TAMPA BAY PRIMARY CARE", "claims": 1 },
+      "expected_downcodes": []
+    },
+    {
+      "file": "corpus/uhc_em_established_downcode_no_carc.835.txt",
+      "category": "downcode",
+      "axis": "detection-truth",
+      "description": "UHC, established E/M 99215->99213, no CARC 45. Flag on code-change alone; confidence stays at the 9000 base.",
+      "parse": { "ok": true, "payer": "UNITEDHEALTHCARE", "claims": 1 },
+      "expected_downcodes": [
+        { "billed": "99215", "paid": "99213", "min_confidence_bp": 9000, "max_confidence_bp": 9000 }
+      ]
+    },
+    {
+      "file": "corpus/aetna_new_patient_downcode_carc45.835.txt",
+      "category": "downcode",
+      "axis": "detection-truth",
+      "description": "Aetna, new-patient E/M 99204->99203 with CARC 45. Exercises the em_new family.",
+      "parse": { "ok": true, "payer": "AETNA", "claims": 1 },
+      "expected_downcodes": [
+        { "billed": "99204", "paid": "99203", "min_confidence_bp": 9500 }
+      ]
+    },
+    {
+      "file": "corpus/cigna_multi_claim_mixed.835.txt",
+      "category": "mixed",
+      "axis": "detection-truth",
+      "description": "Cigna, three claims in one file: a real downcode (99214->99212, CARC 45), a paid-as-billed 99213, and an upcode (paid 99214 / billed 99213). Only the first is a downcode.",
+      "parse": { "ok": true, "payer": "CIGNA", "claims": 3 },
+      "expected_downcodes": [
+        { "billed": "99214", "paid": "99212", "min_confidence_bp": 9500 }
+      ]
+    },
+    {
+      "file": "corpus/anthem_cross_family_swap.835.txt",
+      "category": "clean",
+      "axis": "detection-truth",
+      "description": "Anthem, paid 99214 (established) vs billed 99204 (new patient). Cross-family swap, not a same-family downcode. Must not flag in v0.1.",
+      "parse": { "ok": true, "payer": "ANTHEM BLUE CROSS", "claims": 1 },
+      "expected_downcodes": []
+    },
+    {
+      "file": "corpus/humana_non_em_swap.835.txt",
+      "category": "clean",
+      "axis": "detection-truth",
+      "description": "Humana, lab/venipuncture code swap (80053 paid / 36415 billed). Non-E/M, out of scope for v0.1. Must not flag.",
+      "parse": { "ok": true, "payer": "HUMANA", "claims": 1 },
+      "expected_downcodes": []
+    },
+    {
+      "file": "corpus/humana_denied_claim.835.txt",
+      "category": "clean",
+      "axis": "detection-truth",
+      "description": "Humana, 99214 fully denied (paid 0, CARC 96), no code change. A denial is not a downcode. Must not flag.",
+      "parse": { "ok": true, "payer": "HUMANA", "claims": 1 },
+      "expected_downcodes": []
+    },
+    {
+      "file": "corpus/uhc_multi_svc_per_claim.835.txt",
+      "category": "downcode",
+      "axis": "structure",
+      "description": "UHC, one claim with two service lines: an E/M downcode (99214->99213, CARC 45) and a clean lab line (36415). Flag the E/M line only.",
+      "parse": { "ok": true, "payer": "UNITEDHEALTHCARE", "claims": 1 },
+      "expected_downcodes": [
+        { "billed": "99214", "paid": "99213", "min_confidence_bp": 9500 }
+      ]
+    },
+    {
+      "file": "corpus/humana_multi_st_two_transactions.835.txt",
+      "category": "downcode",
+      "axis": "structure",
+      "description": "Humana, two ST*835 transactions in one functional group. Claims from both transactions accumulate (downcode in the first, clean in the second).",
+      "parse": { "ok": true, "payer": "HUMANA", "claims": 2 },
+      "expected_downcodes": [
+        { "billed": "99214", "paid": "99213", "min_confidence_bp": 9500 }
+      ]
+    },
+    {
+      "file": "corpus/humana_plb_provider_adjustment.835.txt",
+      "category": "downcode",
+      "axis": "structure",
+      "description": "Humana, claim-level downcode plus a PLB provider-level adjustment (withhold). The PLB must be ignored, not mistaken for a claim.",
+      "parse": { "ok": true, "payer": "HUMANA", "claims": 1 },
+      "expected_downcodes": [
+        { "billed": "99214", "paid": "99213", "min_confidence_bp": 9500 }
+      ]
+    },
+    {
+      "file": "corpus/uhc_moa_remark.835.txt",
+      "category": "downcode",
+      "axis": "structure",
+      "description": "UHC, downcode claim carrying an MOA outpatient-adjudication remark segment. Regression guard: pyx12 mis-maps MOA onto a CAS node, so the parser must dispatch on the real wire segment id (see parse_835.py).",
+      "parse": { "ok": true, "payer": "UNITEDHEALTHCARE", "claims": 1 },
+      "expected_downcodes": [
+        { "billed": "99214", "paid": "99213", "min_confidence_bp": 9500 }
+      ]
+    },
+    {
+      "file": "corpus/cigna_alt_subelement_delimiter.835.txt",
+      "category": "downcode",
+      "axis": "wire-format",
+      "description": "Cigna, ISA16 declares '>' as the component separator instead of ':'. Composites (SVC01/SVC06 procedure codes) must still parse, so the downcode is still detected.",
+      "parse": { "ok": true, "payer": "CIGNA", "claims": 1 },
+      "expected_downcodes": [
+        { "billed": "99214", "paid": "99213", "min_confidence_bp": 9500 }
+      ]
+    },
+    {
+      "file": "corpus/aetna_reversal_correction.835.txt",
+      "category": "clean",
+      "axis": "structure",
+      "description": "Aetna, reversal of a prior payment (CLP status 22, negative charge/paid amounts). Parser must handle negative cents without crashing; a reversal with no code change is not a downcode.",
+      "parse": { "ok": true, "payer": "AETNA", "claims": 1 },
+      "expected_downcodes": []
+    },
+    {
+      "file": "corpus/humana_zero_claims.835.txt",
+      "category": "malformed",
+      "axis": "negative",
+      "description": "Valid 835 envelope with no CLP claim loops. Parser must reject cleanly rather than return an empty remittance.",
+      "parse": { "ok": false, "error": "no claims" }
+    },
+    {
+      "file": "corpus/cigna_telehealth_modifier.835.txt",
+      "category": "downcode",
+      "axis": "detection-truth",
+      "description": "Cigna, telehealth E/M downcode 99214->99213 with modifier 95 in the SVC composite (HC:99213:95 / HC:99214:95). The procedure-code sub-element must parse past the trailing modifier so the downcode is still detected.",
+      "parse": { "ok": true, "payer": "CIGNA", "claims": 1 },
+      "expected_downcodes": [
+        { "billed": "99214", "paid": "99213", "min_confidence_bp": 9500 }
+      ]
+    },
+    {
+      "file": "corpus/humana_bundling_carc97.835.txt",
+      "category": "clean",
+      "axis": "detection-truth",
+      "description": "Humana, line bundled into another service (CARC 97, paid 0), no code change. Bundling is not downcoding. Must not flag.",
+      "parse": { "ok": true, "payer": "HUMANA", "claims": 1 },
+      "expected_downcodes": []
+    },
+    {
+      "file": "corpus/uhc_contractual_co45_no_code_change.835.txt",
+      "category": "clean",
+      "axis": "detection-truth",
+      "description": "UHC, 99214 paid as billed but repriced down via CAS*CO*45 (charge exceeds fee schedule) with NO code change. This is the single most common benign adjustment; flagging it would be the headline false positive. Must not flag.",
+      "parse": { "ok": true, "payer": "UNITEDHEALTHCARE", "claims": 1 },
+      "expected_downcodes": []
+    },
+    {
+      "file": "corpus/aetna_hidden_downcode_rarc.835.txt",
+      "category": "downcode",
+      "axis": "detection-truth",
+      "description": "Aetna, 99214 left as-billed in SVC01 but paid at the 99213 rate, with CAS*CO*45 and an MOA remark (RARC N56). Payer downcoding WITHOUT relabeling the code. em_repriced_downcode_v1 fires: RARC N56 (level-reduction) + reconstructed allowed ($92 = charge minus CARC 45) matching the 99213 fee-schedule level.",
+      "parse": { "ok": true, "payer": "AETNA", "claims": 1 },
+      "expected_downcodes": [
+        { "billed": "99214", "paid": "99213", "min_confidence_bp": 8000, "max_confidence_bp": 8000 }
+      ]
+    },
+    {
+      "file": "corpus/aetna_repriced_no_rarc.835.txt",
+      "category": "clean",
+      "axis": "detection-truth",
+      "description": "Aetna, 99214 repriced down to the 99213 dollar level via CAS*CO*45 but with NO level-reduction RARC (no MOA). The ★critical false-positive guard: dollars alone must NOT flag — this is indistinguishable from a benign fee-schedule writeoff without the remark. em_repriced_downcode_v1 must stay silent.",
+      "parse": { "ok": true, "payer": "AETNA", "claims": 1 },
+      "expected_downcodes": []
+    },
+    {
+      "file": "corpus/aetna_mia_inpatient_remark.835.txt",
+      "category": "downcode",
+      "axis": "structure",
+      "description": "Aetna, downcode claim carrying an MIA inpatient-adjudication remark segment. Confirms the wire-id dispatch fix generalizes beyond MOA: MIA is ignored, the downcode is still detected.",
+      "parse": { "ok": true, "payer": "AETNA", "claims": 1 },
+      "expected_downcodes": [
+        { "billed": "99214", "paid": "99213", "min_confidence_bp": 9500 }
+      ]
+    },
+    {
+      "file": "corpus/humana_multi_gs_two_groups.835.txt",
+      "category": "downcode",
+      "axis": "structure",
+      "description": "Humana, two functional groups (GS/GE) in one ISA interchange. Claims from both groups accumulate (downcode in the first, clean in the second).",
+      "parse": { "ok": true, "payer": "HUMANA", "claims": 2 },
+      "expected_downcodes": [
+        { "billed": "99214", "paid": "99213", "min_confidence_bp": 9500 }
+      ]
+    },
+    {
+      "file": "corpus/humana_truncated_trailer.835.txt",
+      "category": "malformed",
+      "axis": "negative",
+      "description": "A claim cut off before its SE/GE/IEA trailers (e.g. a transfer that dropped mid-stream). Parser must reject rather than silently process the partial remittance into an incomplete packet.",
+      "parse": { "ok": false, "error": "truncated" }
+    }
+  ]
+}

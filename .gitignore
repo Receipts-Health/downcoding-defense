@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+
+# Virtualenv / uv
+.venv/
+
+# Environment
+.env
+
+# Local storage backend + generated packets
+.downcoding-storage/
+*.pdf

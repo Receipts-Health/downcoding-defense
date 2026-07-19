@@ -1,0 +1,60 @@
+[project]
+name = "downcoding-defense"
+version = "0.1.0"
+description = "Catch Medicare Advantage E/M downcoding on 835 remittances and draft appeal packets citing CMS/AMA standards"
+readme = "README.md"
+requires-python = ">=3.12"
+license = { text = "AGPL-3.0-only" }
+dependencies = [
+  "pydantic>=2.10.0",
+  "pyx12>=2.3.3",
+  "weasyprint>=63.0",
+  "anthropic>=0.40.0",
+  "httpx>=0.27.0",
+]
+
+[project.optional-dependencies]
+# Google Cloud Storage backend for storage.py (opt-in; local filesystem is the
+# default). Enable with `uv sync --extra gcs`.
+gcs = ["google-cloud-storage>=2.18.0"]
+# Route LLM calls through Vertex AI instead of the direct Anthropic API.
+vertex = ["anthropic[vertex]>=0.40.0"]
+
+[project.scripts]
+downcoding-defense = "downcoding_defense.cli:main"
+
+[dependency-groups]
+dev = [
+  "pytest>=8.3.0",
+  "pytest-asyncio>=0.24.0",
+  "mypy>=1.13.0",
+  "ruff>=0.8.0",
+]
+
+[tool.uv]
+package = true
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/downcoding_defense"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.mypy]
+strict = true
+python_version = "3.12"
+plugins = ["pydantic.mypy"]
+
+# These libraries ship no type stubs / py.typed marker.
+[[tool.mypy.overrides]]
+module = ["pyx12.*", "weasyprint.*", "google.*", "google.cloud.*"]
+ignore_missing_imports = true
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
